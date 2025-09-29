@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Metrónomo</title>
+  <style>
+    body {
+      background: #121212;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    input[type=range] {
+      width: 200px;
+    }
+
+    .pulse {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #3498db;
+      transition: transform 0.1s;
+    }
+
+    .pulse.active {
+      transform: scale(1.8);
+      background: #e74c3c;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #2ecc71;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #27ae60;
+    }
+
+    .bpm-display {
+      font-size: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎵 Metrónomo</h1>
+
+  <div class="controls">
+    <label for="bpm">BPM:</label>
+    <input type="range" id="bpm" min="40" max="32768" value="100" />
+    <span class="bpm-display" id="bpm-value">100</span>
+  </div>
+
+  <div class="pulse" id="pulse"></div>
+
+  <br><br>
+
+  <button id="start-stop">Iniciar</button>
+
+  <script>
+    const bpmSlider = document.getElementById('bpm');
+    const bpmValue = document.getElementById('bpm-value');
+    const startStopBtn = document.getElementById('start-stop');
+    const pulse = document.getElementById('pulse');
+
+    let bpm = parseInt(bpmSlider.value);
+    let interval = null;
+    let audioCtx = null;
+
+    bpmSlider.addEventListener('input', () => {
+      bpm = parseInt(bpmSlider.value);
+      bpmValue.textContent = bpm;
+      if (interval) {
+        clearInterval(interval);
+        startMetronome();
+      }
+    });
+
+    startStopBtn.addEventListener('click', () => {
+      if (interval) {
+        stopMetronome();
+      } else {
+        startMetronome();
+      }
+    });
+
+    function startMetronome() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const beatInterval = (60 / bpm) * 1000;
+
+      interval = setInterval(() => {
+        playClick();
+        pulse.classList.add('active');
+        setTimeout(() => pulse.classList.remove('active'), 100);
+      }, beatInterval);
+
+      startStopBtn.textContent = 'Detener';
+    }
+
+    function stopMetronome() {
+      clearInterval(interval);
+      interval = null;
+      startStopBtn.textContent = 'Iniciar';
+    }
+
+    function playClick() {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+  </script>
+
+</body>
+</html>
